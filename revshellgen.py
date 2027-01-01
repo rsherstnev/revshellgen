@@ -490,6 +490,48 @@ def format_results(items, rendered, listener_outputs, data, category, palette):
     return '\n'.join(lines).rstrip('\n') + '\n'
 
 
+def format_payload_table(items, palette):
+    headers = ('№', 'Название', 'Категория', 'ОС', 'Интерпретаторы')
+    rows = []
+    for idx, item in enumerate(items, 1):
+        rows.append((
+            str(idx),
+            item['name'],
+            item_category_key(item),
+            '/'.join(item_os(item)) or 'all',
+            ', '.join(sorted(item_interpreters(item))) or '-',
+        ))
+
+    widths = [
+        max([len(headers[column])] + [len(row[column]) for row in rows])
+        for column in range(len(headers))
+    ]
+
+    def border(left, middle, right):
+        return palette.dim(left + middle.join('─' * (width + 2) for width in widths) + right)
+
+    def format_row(row, header=False):
+        cells = []
+        for column, (value, width) in enumerate(zip(row, widths)):
+            padded = value.rjust(width) if column == 0 else value.ljust(width)
+            if header:
+                padded = palette.cyan(padded)
+            elif column == 1:
+                padded = palette.green(padded)
+            cells.append(f' {padded} ')
+        return '│' + '│'.join(cells) + '│'
+
+    lines = [
+        border('┌', '┬', '┐'),
+        format_row(headers, header=True),
+        border('├', '┼', '┤'),
+    ]
+    lines.extend(format_row(row) for row in rows)
+    lines.append(border('└', '┴', '┘'))
+    lines.append(palette.dim(f'Всего: {len(items)}'))
+    return '\n'.join(lines) + '\n'
+
+
 def copy_to_clipboard(text):
     candidates = [
         (['wl-copy'], 'Wayland (wl-copy)'),
@@ -764,12 +806,7 @@ def main(argv=None):
             search=args.search,
             names=args.name,
         )
-        for idx, item in enumerate(items, 1):
-            cat = item_category_key(item)
-            os_text = '/'.join(item_os(item)) or 'all'
-            interps = ','.join(sorted(item_interpreters(item))) or '-'
-            print(f'{idx:3d}) [{cat:9s}] [{os_text:11s}] {item["name"]} ({interps})')
-        print(f'Всего: {len(items)}')
+        sys.stdout.write(format_payload_table(items, palette))
         return 0
 
     pos_lhost, pos_lport = args.lhost, args.lport

@@ -1,0 +1,116 @@
+#compdef revshellgen revshellgen.py
+
+_revshellgen_data() {
+    local kind=$1 script=${words[1]} data_path
+
+    if [[ $script != */* ]]; then
+        script=${commands[$script]:-$script}
+    fi
+    data_path=${script:A:h}/payloads.json
+    [[ -r $data_path ]] || return 1
+
+    python3 -c '
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as stream:
+    data = json.load(stream)
+kind = sys.argv[2]
+if kind == "payloads":
+    values = [item["name"] for item in data["commands"]]
+elif kind == "listeners":
+    values = [item[0] for item in data["listenerCommands"]]
+elif kind == "shells":
+    values = data["shells"]
+else:
+    values = []
+print("\n".join(values))
+' "$data_path" "$kind" 2>/dev/null
+}
+
+_revshellgen() {
+    local curcontext=$curcontext state ret=1
+    typeset -A opt_args
+    local -a values categories encodings interpreters
+
+    categories=(
+        'reverse:reverse shell'
+        'bind:bind shell'
+        'msfvenom:нагрузки msfvenom'
+        'hoaxshell:нагрузки hoaxshell'
+        'assembled:готовый шеллкод'
+        'all:все категории'
+    )
+    encodings=(
+        'none:без кодирования'
+        'url:URL-кодирование'
+        'double-url:двойное URL-кодирование'
+        'base64:Base64'
+    )
+    interpreters=(
+        bash sh nc netcat ncat python python2 python3 py php perl ruby
+        powershell powershell.exe pwsh ps socat awk lua java golang go c
+        csharp 'c#' node node.js nodejs javascript js openssl telnet curl
+        rustcat haskell zsh groovy dart crystal vlang sqlite3
+    )
+
+    _arguments -s -S \
+        '(-h --help)'{-h,--help}'[показать справку]' \
+        '(-l --lhost --ip --host)'{-l,--lhost,--ip,--host}'[адрес атакующей машины]:LHOST:_hosts' \
+        '(-p --lport --port)'{-p,--lport,--port}'[порт прослушивания]:LPORT:(4444 9001 80 443 8080)' \
+        '(-t --type)'{-t,--type}'[тип, интерпретатор или категория]:тип:->types' \
+        '(-c --category)'{-c,--category}'[категория нагрузок]:категория:->categories' \
+        '--os[фильтр операционной системы]:ОС:(all linux windows mac)' \
+        '(-i --interpreter)'{-i,--interpreter}'[фильтр интерпретатора]:интерпретатор:->interpreters' \
+        '--shell[оболочка для подстановки в нагрузку]:оболочка:->shells' \
+        '*'{-n,--name}'[название, подстрока или номер нагрузки]:нагрузка:->payloads' \
+        '--search[поиск по названию нагрузки]:строка поиска:' \
+        '(-e --encoding)'{-e,--encoding}'[кодирование нагрузки]:кодирование:->encodings' \
+        '--python-version[версия исполняемого файла Python]:версия:(2 2.7 3 3.10 3.11 3.12 3.13 3.14)' \
+        '--listener[слушатель по имени или номеру]:слушатель:->listeners' \
+        '--no-listener[не выводить команды слушателя]' \
+        '--list[показать список подходящих нагрузок]' \
+        '--first[вывести только первую подходящую нагрузку]' \
+        '--list-shells[показать доступные оболочки]' \
+        '--list-listeners[показать доступные слушатели]' \
+        '--raw[вывести только сырую нагрузку]' \
+        '--json[вывести результат в JSON]' \
+        '(-o --output)'{-o,--output}'[сохранить результат в файл]:файл:_files' \
+        '--copy[скопировать результат в буфер обмена]' \
+        '--serve[раздать нагрузку по HTTP]::HTTP порт:(8000 8080 4444)' \
+        '--serve-host[адрес привязки HTTP-сервера]:адрес:(0.0.0.0 127.0.0.1)' \
+        '(-I --interactive)'{-I,--interactive}'[интерактивный режим]' \
+        '--no-color[отключить ANSI-цвета]' && ret=0
+
+    case $state in
+        types)
+            values=($interpreters reverse bind msfvenom hoaxshell assembled all netcat file)
+            _wanted types expl 'тип или интерпретатор' compadd -a values && ret=0
+            ;;
+        categories)
+            _describe -t categories 'категория' categories && ret=0
+            ;;
+        encodings)
+            _describe -t encodings 'кодирование' encodings && ret=0
+            ;;
+        interpreters)
+            _wanted interpreters expl 'интерпретатор' compadd -a interpreters && ret=0
+            ;;
+        shells)
+            values=(${(f)"$(_revshellgen_data shells)"})
+            _wanted shells expl 'оболочка' compadd -a values && ret=0
+            ;;
+        listeners)
+            values=(all ${(f)"$(_revshellgen_data listeners)"})
+            _wanted listeners expl 'слушатель' compadd -a values && ret=0
+            ;;
+        payloads)
+            values=(${(f)"$(_revshellgen_data payloads)"})
+            _wanted payloads expl 'название нагрузки' compadd -a values && ret=0
+            ;;
+    esac
+
+    return ret
+}
+
+_revshellgen "$@"

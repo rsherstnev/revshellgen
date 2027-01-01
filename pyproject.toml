@@ -1,0 +1,34 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "revshellgen"
+version = "0.1.0"
+description = "Console reverse shell, bind shell, MSFVenom, HoaxShell and shellcode generator"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+dependencies = []
+
+[project.scripts]
+revshellgen = "revshellgen:main"
+
+[project.urls]
+Source = "https://github.com/rsherstnev/revshellgen"
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "revshellgen.py",
+    "payloads.json",
+    "_revshellgen",
+    "README.md",
+    "LICENSE",
+    "pyproject.toml",
+]
+
+[tool.hatch.build.targets.wheel]
+include = [
+    "revshellgen.py",
+    "payloads.json",
+]

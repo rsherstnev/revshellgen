@@ -44,7 +44,7 @@ chmod +x revshellgen.py
 python3 revshellgen.py --help
 ```
 
-### Установка и запуск через uv
+### Установка через uv
 
 Установите [uv](https://docs.astral.sh/uv/), если он ещё не установлен:
 
@@ -52,27 +52,28 @@ python3 revshellgen.py --help
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-Клонируйте репозиторий и перейдите в его каталог:
+Клонируйте репозиторий, перейдите в его каталог и установите команду:
 
 ```bash
 git clone https://github.com/rsherstnev/revshellgen.git
 cd revshellgen
+uv tool install .
 ```
 
-Запустите генератор через uv:
+Uv создаст изолированное окружение, установит туда генератор вместе с `payloads.json` и добавит команду `revshellgen`. Сторонние зависимости проекта отсутствуют.
+
+Проверка и пример использования:
 
 ```bash
-uv run --no-project revshellgen.py --help
+revshellgen --help
+revshellgen -l 10.10.14.5 -p 4444 -n "Bash -i" --shell bash --raw
 ```
 
-Например, генерация Bash reverse shell:
+Удаление установленной команды:
 
 ```bash
-uv run --no-project revshellgen.py \
-  -l 10.10.14.5 -p 4444 -n "Bash -i" --shell bash --raw
+uv tool uninstall revshellgen
 ```
-
-Флаг `--no-project` отключает поиск внешнего `pyproject.toml`; uv использует доступный интерпретатор Python, а сторонние зависимости не устанавливаются.
 
 ## Быстрый старт
 
@@ -300,6 +301,7 @@ exec zsh
 | Файл | Назначение |
 |---|---|
 | `revshellgen.py` | Генератор и интерфейс командной строки. |
+| `pyproject.toml` | Сборка пакета и установка команды `revshellgen` через uv. |
 | `payloads.json` | Нагрузки, оболочки, слушатели и шаблоны совместимости. |
 | `_revshellgen` | Автокомплит для ZSH. |
 | `LICENSE` | Лицензия MIT и атрибуция исходного проекта. |

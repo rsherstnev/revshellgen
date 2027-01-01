@@ -1,15 +1,23 @@
 #compdef revshellgen revshellgen.py
 
 _revshellgen_data() {
-    local kind=$1 script=${words[1]} data_path
+    local kind=$1 script=${words[1]} data_path python=${commands[python3]:-python3}
+    local shebang
 
     if [[ $script != */* ]]; then
         script=${commands[$script]:-$script}
     fi
     data_path=${script:A:h}/payloads.json
+    if [[ ! -r $data_path && -r $script ]]; then
+        IFS= read -r shebang < "$script"
+        if [[ $shebang == '#!'* && $shebang != '#!'*' '* ]]; then
+            python=${shebang#\#!}
+            data_path=$("$python" -c 'import revshellgen; print(revshellgen.DATA_PATH)' 2>/dev/null)
+        fi
+    fi
     [[ -r $data_path ]] || return 1
 
-    python3 -c '
+    "$python" -c '
 import json
 import sys
 
